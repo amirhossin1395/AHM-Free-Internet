@@ -1,35 +1,75 @@
+import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from unittest.mock import patch
+
 import server
 
-class RegistryTests(unittest.TestCase):
+
+class ApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.directory = Path(self.temp.name)
-        self.patches = [patch.object(server, "DATA_DIR", self.directory), patch.object(server, "DATA_FILE", self.directory / "gateways.json")]
-        for item in self.patches: item.start()
+        self.db_patch = patch.object(server, "DB_PATH", Path(self.temp.name) / "test.sqlite3")
+        self.db_patch.start()
+        self.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = "http://127.0.0.1:%s" % self.httpd.server_address[1]
+
     def tearDown(self):
-        for item in reversed(self.patches): item.stop()
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(timeout=2)
+        self.db_patch.stop()
         self.temp.cleanup()
-    def test_consent_required(self):
-        with self.assertRaises(ValueError):
-            server.register_gateway({"name":"Node", "owner_consent":False})
-    def test_register(self):
-        item = server.register_gateway({"name":"Community", "owner_consent":True, "upload_limit_mbps":2, "download_limit_mbps":10})
-        self.assertEqual(item["status"], "registered")
-        self.assertEqual(len(server.list_gateways()), 1)
-    def test_invalid_limit(self):
-        with self.assertRaises(ValueError):
-            server.register_gateway({"name":"Node", "owner_consent":True, "upload_limit_mbps":0})
-    def test_disable(self):
-        item = server.register_gateway({"name":"Node", "owner_consent":True})
-        changed = server.set_gateway_enabled(item["id"], False)
-        self.assertFalse(changed["enabled"])
-        self.assertEqual(changed["status"], "disabled")
-    def test_missing_id(self):
-        self.assertIsNone(server.set_gateway_enabled("unknown", False))
+
+    def request(self, path, method="GET", body=None):
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        req = Request(self.base + path, data=data, method=method,
+                      headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=3) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    def test_health_declares_registry_only(self):
+        status, data = self.request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertFalse(data["traffic_forwarding"])
+
+    def test_consent_is_required(self):
+        status, data = self.request("/api/gateways", "POST", {
+            "name": "Community node", "max_mbps": 5, "consent": False})
+        self.assertEqual(status, 400)
+        self.assertIn("consent", data["error"].lower())
+
+    def test_register_and_list_gateway(self):
+        status, data = self.request("/api/gateways", "POST", {
+            "name": "Community node", "max_mbps": 8, "consent": True})
+        self.assertEqual(status, 201)
+        gateway_id = data["gateway"]["id"]
+        self.assertIn("does not share", data["notice"])
+        status, listing = self.request("/api/gateways")
+        self.assertEqual(status, 200)
+        self.assertEqual(listing["gateways"][0]["id"], gateway_id)
+
+    def test_invalid_bandwidth_is_rejected(self):
+        status, _ = self.request("/api/gateways", "POST", {
+            "name": "Node", "max_mbps": 0, "consent": True})
+        self.assertEqual(status, 400)
+
+    def test_gateway_can_be_stopped(self):
+        _, data = self.request("/api/gateways", "POST", {
+            "name": "Node", "max_mbps": 5, "consent": True})
+        status, stopped = self.request("/api/gateways/" + data["gateway"]["id"], "DELETE")
+        self.assertEqual(status, 200)
+        self.assertTrue(stopped["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()
