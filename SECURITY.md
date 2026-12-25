@@ -2,7 +2,9 @@
 
 ## Current security status
 
-AHM Free Internet 0.1.0 is an early local prototype, not a production network service. It must not be exposed to the public Internet or used as an open proxy. It does not forward user traffic.
+AHM Free Internet 0.1.1 is an early local prototype, not a production network service. It must not be exposed to the public Internet or used as an open proxy. It does not forward user traffic.
+
+The local HTTP interface binds only to 127.0.0.1. Host and Origin checks plus browser security headers reduce common local-web attack risks, but they are not a substitute for a security audit.
 
 ## Reporting a vulnerability
 
@@ -13,5 +15,7 @@ Do not publish exploitable details in a public issue. Contact the repository mai
 - Keep the prototype bound to 127.0.0.1.
 - Do not set up public port forwarding for this version.
 - Never share a gateway without the connection owner's explicit authorization.
-- Do not store ISP credentials, Wi-Fi passwords, or private keys in the repository.
-- Future traffic-relay releases require authentication, encrypted transport, quotas, abuse monitoring, and an independent security review.
+- Do not store ISP credentials, Wi-Fi passwords, access tokens, or private keys in the repository.
+- Do not install untrusted gateway configuration files.
+- Future traffic-relay releases require mutual authentication, encrypted transport, quotas, abuse monitoring, revocation, secure key storage, and independent security review.
+- A real public deployment must comply with local law and the upstream Internet provider's terms.
