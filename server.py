@@ -8,6 +8,8 @@ import secrets
 import sqlite3
 import sys
 import time
+import threading
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -119,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/health":
             return self.send_json(200, {
-                "ok": True, "project": "AHM Free Internet", "version": "0.1.0",
+                "ok": True, "project": "AHM Free Internet", "version": "0.1.1",
                 "mode": "local-gateway-registry", "traffic_forwarding": False})
         if path == "/api/gateways":
             return self.send_json(200, {"gateways": list_gateways()})
@@ -207,7 +209,11 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     connect_db().close()
-    print("AHM Free Internet 0.1 — local gateway registry")
+    print("AHM Free Internet 0.1.1 — local gateway registry")
     print("Dashboard: http://127.0.0.1:8765")
     print("Localhost only. This prototype does NOT forward Internet traffic.")
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+    worker = threading.Thread(target=httpd.serve_forever, daemon=True)
+    worker.start()
+    webbrowser.open(f"http://{HOST}:{PORT}")
+    worker.join()
