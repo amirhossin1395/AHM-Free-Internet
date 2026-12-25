@@ -11,9 +11,13 @@
 <section class="notice"><strong>نسخه آزمایشی مدیریت Gateway</strong>
 <p>این نسخه رضایت و مشخصات Gateway را ثبت می‌کند؛ هنوز ترافیک اینترنت را عبور نمی‌دهد و اینترنت رایگان ایجاد نمی‌کند.</p></section>
 <section class="panel"><h2>مشارکت در اشتراک اینترنت عمومی</h2>
-<p class="muted">فقط اگر مالک اتصال هستید یا اجازه صریح دارید، ادامه دهید.</p>
+<p class="muted">فقط اگر مالک اتصال هستید یا اجازه صریح دارید، ادامه دهید. اطلاعات دستگاه برای هماهنگی فنی ثبت می‌شود.</p>
 <form id="gateway-form">
 <label for="gateway-name">نام نمایشی گره</label><input id="gateway-name" maxlength="48" placeholder="مثلاً AHM-Home-01" required>
+<label for="device-type">نوع دستگاه Gateway</label>
+<select id="device-type" required><option value="windows">Windows</option><option value="linux">Linux</option><option value="openwrt">روتر OpenWrt</option><option value="android">Android</option></select>
+<label for="connection-type">نوع اتصال اینترنت</label>
+<select id="connection-type" required><option value="wifi">Wi-Fi</option><option value="ethernet">کابل Ethernet</option><option value="mobile">اینترنت همراه</option></select>
 <label for="bandwidth">حداکثر پهنای باند پیشنهادی (Mbps)</label><input id="bandwidth" type="number" min="1" max="1000" value="5" required>
 <label class="consent"><input id="consent" type="checkbox" required>
 من مالک اتصال هستم یا اجازه معتبر دارم و با اشتراک‌گذاری عمومی آن موافقم.</label>
