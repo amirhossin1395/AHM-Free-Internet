@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db
+.venv/
+venv/
+.env
+dist/
+build/
+*.spec
+.gradle/
+.idea/
+local.properties
+android/.gradle/
+android/app/build/
