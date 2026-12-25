@@ -6,13 +6,22 @@ import json
 import re
 import secrets
 import sqlite3
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).resolve().parent
-DB_PATH = ROOT / "ahm_gateways.sqlite3"
+SOURCE_ROOT = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    # Keep writable user data beside the EXE; load bundled dashboard assets
+    # from PyInstaller's temporary extraction directory.
+    DATA_ROOT = Path(sys.executable).resolve().parent
+    ASSET_ROOT = Path(getattr(sys, "_MEIPASS", SOURCE_ROOT))
+else:
+    DATA_ROOT = SOURCE_ROOT
+    ASSET_ROOT = SOURCE_ROOT
+DB_PATH = DATA_ROOT / "ahm_gateways.sqlite3"
 HOST, PORT = "127.0.0.1", 8765
 MAX_BODY = 16384
 
@@ -77,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             "/dashboard/style.css": ("dashboard/style.css", "text/css; charset=utf-8")}
         if path in assets:
             rel, content_type = assets[path]
-            data = (ROOT / rel).read_bytes()
+            data = (ASSET_ROOT / rel).read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
