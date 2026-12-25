@@ -53,7 +53,7 @@ class ApiTests(unittest.TestCase):
             "name": "Community node", "max_mbps": 8, "consent": True})
         self.assertEqual(status, 201)
         gateway_id = data["gateway"]["id"]
-        self.assertIn("does not share", data["notice"])
+        self.assertIn("No Internet traffic", data["notice"])
         status, listing = self.request("/api/gateways")
         self.assertEqual(status, 200)
         self.assertEqual(listing["gateways"][0]["id"], gateway_id)
