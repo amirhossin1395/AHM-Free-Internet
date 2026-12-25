@@ -28,6 +28,12 @@ Copyright © 2026 AHM — C-2026
 
 تا وقتی داشبورد در مرورگر باز است، heartbeat گره ثبت‌شده در همان مرورگر هر ۳۰ ثانیه تازه می‌شود. «آنلاین» فقط به معنی پاسخ‌گویی رکورد محلی است و سلامت اینترنت یا تونل را تأیید نمی‌کند.
 
+## دانلود نسخه 0.2.0
+
+- [دانلود مستقیم نسخه Windows (EXE)](https://github.com/amirhossin1395/AHM-Free-Internet/releases/download/v0.2.0/AHM-Free-Internet.exe)
+- [دانلود مستقیم نسخه Android (APK)](https://github.com/amirhossin1395/AHM-Free-Internet/releases/download/v0.2.0/app-debug.apk) — پس از اجرای موفق گردش‌کار پیوست APK در GitHub Actions فعال می‌شود.
+- [صفحه رسمی Release](https://github.com/amirhossin1395/AHM-Free-Internet/releases/tag/v0.2.0)
+
 ## برنامه Android
 
 نسخه Android 0.2.0 یک برنامه همراه و راهنمای پروژه است؛ هنوز VPN، Gateway، سرویس پس‌زمینه شبکه یا کلاینت دریافت اینترنت نیست.
