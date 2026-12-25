@@ -66,6 +66,38 @@ class ApiTests(unittest.TestCase):
             "name": "Node", "max_mbps": 0, "consent": True})
         self.assertEqual(status, 400)
 
+
+    def test_security_headers_are_present(self):
+        status, _ = self.request("/api/health")
+        self.assertEqual(status, 200)
+        # Header assertions use a direct response below.
+        from urllib.request import urlopen
+        with urlopen(self.base + "/api/health", timeout=3) as response:
+            self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+            self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+
+    def test_non_object_json_is_rejected(self):
+        req = Request(self.base + "/api/gateways", data=b"[]", method="POST",
+                      headers={"Content-Type": "application/json"})
+        try:
+            urlopen(req, timeout=3)
+            self.fail("Expected HTTP 400")
+        except HTTPError as exc:
+            self.assertEqual(exc.code, 400)
+
+    def test_untrusted_origin_is_rejected(self):
+        req = Request(self.base + "/api/gateways", data=json.dumps({
+            "name": "Node", "max_mbps": 5, "consent": True
+        }).encode("utf-8"), method="POST", headers={
+            "Content-Type": "application/json", "Origin": "http://evil.example"
+        })
+        try:
+            urlopen(req, timeout=3)
+            self.fail("Expected HTTP 403")
+        except HTTPError as exc:
+            self.assertEqual(exc.code, 403)
+
     def test_gateway_can_be_stopped(self):
         _, data = self.request("/api/gateways", "POST", {
             "name": "Node", "max_mbps": 5, "consent": True})
