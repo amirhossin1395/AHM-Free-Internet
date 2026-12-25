@@ -1,29 +1,33 @@
 # AHM Free Internet — Architecture
 
-## Current 0.1 prototype
+## Current implementation (0.1.1)
 
-The project currently contains a local control plane:
+- A local Python control-plane process binds to 127.0.0.1:8765.
+- SQLite stores volunteer gateway metadata on the same computer.
+- The browser dashboard can register and deactivate a volunteer record.
+- Host and Origin checks restrict browser access to the local application.
+- The Android application is an informational companion.
+- No packets are routed, proxied, or forwarded. No tunnel is created.
 
-- Python HTTP server bound to 127.0.0.1:8765.
-- SQLite database for volunteer gateway metadata.
-- Browser dashboard served by the Python process.
-- API endpoints for health, gateway registration, listing, heartbeat, and stopping a gateway record.
+## Intended network architecture (not implemented)
 
-This is not a data plane. It does not create mesh links, VPN tunnels, routes, NAT rules, or Internet transit.
+1. **Identity and enrollment:** each device receives a unique identity after explicit owner consent.
+2. **Gateway agent:** runs only on a device whose owner has authorized sharing and whose upstream service permits it.
+3. **Secure overlay:** WireGuard-based encrypted links with key rotation and revocation.
+4. **Gateway directory:** authenticated registration, health checks, capacity and availability.
+5. **Client selection:** select an available gateway according to health, latency, capacity and policy.
+6. **Traffic policy:** explicit bandwidth caps, fair-use quotas, abuse controls and a clear disconnect action.
+7. **Operations:** monitoring, audit logs, incident response and independently reviewed releases.
 
-## Planned architecture
+## Required safety gates before real traffic
 
-1. **Node identity:** each device receives a cryptographic identity and is enrolled by an authorized coordinator.
-2. **Gateway agent:** an owner-operated agent advertises only the bandwidth and availability the owner has chosen.
-3. **Secure overlay:** authenticated encrypted peer links connect enrolled nodes.
-4. **Traffic relay:** only authorized clients can use an explicitly enabled gateway; quotas, rate limits, DNS policy, logs with privacy safeguards, and immediate revocation are mandatory.
-5. **Coordinator:** distributes signed gateway metadata and health information but is not itself an Internet source.
-6. **Clients:** Windows and Android clients display network state and establish approved connections.
+- No unauthenticated public proxy or open relay.
+- Mutual authentication and least-privilege keys.
+- Encryption in transit and safe key storage.
+- Explicit consent, visible sharing state, and immediate revocation.
+- Rate limits, quotas, abuse reporting and gateway owner controls.
+- Tests for reconnect, failover, leaks, DNS handling and shutdown.
+- Review of ISP terms and applicable laws.
+- Security review before any public beta.
 
-## Gateway requirements
-
-A gateway must have a real Internet uplink and explicit permission from the connection owner and applicable provider/network administrator. The mesh can share an existing authorized connection; it cannot create Internet connectivity or remove the underlying cost.
-
-## Development order
-
-Implement identity and private test-network connectivity before any public relay. Do not deploy a public traffic relay until authentication, isolation, rate limits, abuse handling, and security review are complete.
+A mesh can route between participating nodes, but it cannot create upstream Internet access. At least one gateway must have a real, authorized Internet connection.
