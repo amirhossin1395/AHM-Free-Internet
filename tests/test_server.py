@@ -13,11 +13,12 @@ class GatewayApiTests(unittest.TestCase):
         cls.temp_dir=tempfile.TemporaryDirectory()
         server.DB_PATH=Path(cls.temp_dir.name)/"test.sqlite3"
         cls.httpd=server.ThreadingHTTPServer(("127.0.0.1",0),server.Handler)
-        threading.Thread(target=cls.httpd.serve_forever,daemon=True).start()
+        cls.thread=threading.Thread(target=cls.httpd.serve_forever,daemon=True)
+        cls.thread.start()
         cls.base=f"http://127.0.0.1:{cls.httpd.server_port}"
     @classmethod
     def tearDownClass(cls):
-        cls.httpd.shutdown();cls.httpd.server_close();cls.temp_dir.cleanup()
+        cls.httpd.shutdown();cls.httpd.server_close();cls.thread.join(timeout=3);cls.temp_dir.cleanup()
     def request(self,path,method="GET",body=None):
         data=None if body is None else json.dumps(body).encode()
         req=Request(self.base+path,data=data,method=method,headers={"Content-Type":"application/json"})
