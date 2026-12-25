@@ -1,73 +1,76 @@
 # AHM Free Internet
 
-**Public Internet Sharing — MVP 0.1**
+**Open-source community network software for voluntary, permission-based Internet sharing.**
 
-An open-source community networking project focused on one feature: people voluntarily sharing an authorized portion of their Internet connection for public use.
+Copyright © 2026 AHM — C-2026
 
-**Copyright © 2026 AHM — C-2026**
+> **Status: early prototype 0.1.0.** The current build is a local gateway registry and dashboard. It does **not** route Internet traffic, create VPN tunnels, or provide free global Internet access.
 
-## Current status — read before installing
+## Current prototype
+- Lightweight Python control server using the standard library.
+- SQLite storage for volunteer gateway records.
+- Explicit consent, bandwidth metadata, heartbeat endpoint, and stop-registration control.
+- Persian RTL dashboard.
+- Automated API tests.
+- Windows standalone EXE workflow.
+- Initial Android APK project (dashboard/status placeholder only).
 
-The current prototype is a **local gateway-consent and management dashboard**. It records a volunteer gateway, its offered bandwidth limit, and the owner's explicit consent. It can stop that registration.
+## Important limitations
+Gateway registration is metadata only; it does not share the gateway's connection. Real packet forwarding, secure peer tunnels, NAT, public coordination, production authentication, abuse prevention, and end-to-end testing are not implemented. Do not advertise this version as a working free-Internet service.
 
-**It does not yet relay Internet traffic, create VPN tunnels, build a Wi-Fi mesh, or provide free global Internet.** Do not advertise this prototype as a working free-Internet service. A real data plane, authenticated peer connections, fair-use controls, abuse prevention, and end-to-end testing are still required.
+A gateway needs an actual Internet connection. Its owner and ISP/network administrator must permit public sharing. The software cannot generate Internet access from nothing or make a paid connection free. The project's goal is no AHM subscription fee; free connectivity depends on volunteers or sponsors providing permitted Internet access.
 
-A gateway needs a real Internet connection. Its owner and ISP/network administrator must permit public sharing. The software cannot generate Internet access from nothing or make a paid connection free. The project's goal is no AHM subscription fee; free connectivity depends on volunteers or sponsors providing permitted Internet access.
+## Windows 10/11 — run from source
+Requires Python 3.9+:
+```powershell
+py server.py
+```
+Open http://127.0.0.1:8765
 
-## Run the developer prototype on Windows 10/11
-
-1. Install Python 3.9+.
-2. Clone or download this repository.
-3. In PowerShell, run `py server.py`.
-4. Open `http://127.0.0.1:8765`.
-
-The server binds to localhost only. Do not expose this development dashboard to the public Internet.
+The server binds to localhost only. Do not expose this prototype directly to the public Internet.
 
 ## Tests
-
-`py -m unittest discover -s tests -v`
+```powershell
+py -m unittest discover -s tests -v
+```
 
 ## Windows EXE
+The Windows workflow runs tests, packages the prototype as a standalone EXE, and uploads an Actions artifact. On a version tag it also publishes the verified build artifact to a GitHub Release. The EXE bundles Python; end users do not need a separate Python installation.
 
-Pushing a version tag such as `v0.1.0` runs the Windows GitHub Actions workflow. It runs tests, packages the prototype as a standalone EXE with PyInstaller, and attaches the EXE to a GitHub Release. The workflow can also be started manually from the Actions tab; manual runs upload an Actions artifact.
+## Android APK
+The Android project currently builds a **debug prototype APK** showing project status. It is not yet a mesh node and cannot share or receive Internet traffic. The APK workflow uploads a debug artifact for testing. A production APK needs a native networking client, secure protocol, tests, and a managed signing key.
 
-## Android and iOS
+## iOS
+Not in scope. This project targets Windows EXE and Android APK only.
 
-- **Android APK:** not yet available. A real Android client needs native networking integration and a secure gateway protocol; wrapping the current dashboard in an APK would not provide Internet sharing.
-- **iOS:** a web app/PWA can be offered for compatible dashboard functions, but iOS does not permit an ordinary web page to act as a persistent system-wide VPN/router. A native network extension and Apple's signing/distribution requirements are needed for that.
-- **No fake installer files:** releases will contain only binaries that were actually built and tested.
+## Responsible use
+Only share a connection you own or are explicitly authorized to share. Check ISP terms, local laws, data caps, and network-owner policies. Never run an unauthenticated public proxy or open relay. Any future gateway relay must include authenticated peers, quotas, monitoring, abuse response, and an immediate stop switch.
 
 ## Roadmap
-
-- [x] Voluntary gateway registration and stop-sharing controls
-- [x] Local dashboard and gateway status list
-- [x] Explicit consent and input validation
-- [x] Automated API tests
-- [x] Automated Windows EXE build workflow
-- [ ] Secure gateway-to-client tunnel and actual traffic forwarding
-- [ ] Public coordinator with authentication, rate limits, and abuse controls
-- [ ] Native Android client and signed APK
-- [ ] iOS-compatible client / PWA for supported features
-- [ ] End-to-end tests using explicitly authorized connections
+1. **0.1.x — Control plane:** gateway registry, consent, dashboard, tests, reproducible builds.
+2. **0.2.x — Trusted overlay:** authenticated node identities and encrypted peer links on a private test network.
+3. **0.3.x — Controlled relay:** opt-in traffic forwarding with strict peer authorization, quotas, abuse controls, and security review.
+4. **1.0 — Community deployment:** independent audit, signed releases, and end-to-end tests with explicitly authorized connections.
 
 ## Languages
-
-Python, JavaScript, HTML, CSS.
+Python, JavaScript, HTML, CSS, Kotlin, and Gradle.
 
 ## فارسی
 
-### هدف
-ساخت شبکه‌ای اجتماعی که افراد بتوانند با رضایت خود، بخشی از اتصال اینترنتشان را برای استفاده عمومی به اشتراک بگذارند.
+### هدف پروژه
+ساخت شبکه‌ای اجتماعی که افراد بتوانند با رضایت و مجوز لازم، بخشی از اتصال اینترنتشان را برای استفاده عمومی به اشتراک بگذارند.
 
 ### وضعیت فعلی
-نسخه فعلی فقط ثبت، مدیریت و توقف Gatewayهای داوطلبانه را انجام می‌دهد. هنوز ترافیک اینترنت کاربران را عبور نمی‌دهد و تونل واقعی یا اینترنت رایگان جهانی ایجاد نمی‌کند. فایل نصب جعلی منتشر نمی‌کنیم.
+نسخه ۰٫۱ فقط Gatewayهای داوطلبانه را ثبت و مدیریت می‌کند. هنوز ترافیک اینترنت کاربران را عبور نمی‌دهد، تونل واقعی ندارد و اینترنت رایگان جهانی ارائه نمی‌کند. فایل نصب یا قابلیت غیرواقعی منتشر نمی‌کنیم.
 
-### نسخه ویندوز
-با انتشار یک تگ مانند `v0.1.0`، گیت‌هاب تست‌ها را اجرا می‌کند، فایل مستقل EXE می‌سازد و آن را به GitHub Release اضافه می‌کند.
+### ویندوز
+گردش‌کار GitHub Actions پس از اجرای تست‌ها، فایل مستقل EXE می‌سازد. Python داخل فایل EXE بسته‌بندی می‌شود و کاربر نهایی نیازی به نصب جداگانه Python ندارد.
 
-### اندروید و iOS
-APK اندروید هنوز ساخته نشده؛ چون باید کلاینت بومی و ارتباط امن واقعی پیاده‌سازی شود. در iOS می‌توان برای قابلیت‌های داشبورد وب‌اپ ساخت، اما وب‌اپ به‌تنهایی نمی‌تواند اینترنت کل دستگاه را مانند VPN به اشتراک بگذارد. توزیع مستقیم اپ بومی iOS نیز محدودیت‌های امضا و مجوزهای اپل دارد.
+### اندروید
+پروژه فعلی فقط یک APK آزمایشی برای نمایش وضعیت پروژه می‌سازد؛ هنوز گره شبکه نیست و اینترنت را به اشتراک نمی‌گذارد. برای نسخه عملیاتی باید کلاینت بومی، پروتکل امن و موتور انتقال ترافیک ساخته و آزمایش شود.
+
+### iOS
+در محدوده این پروژه نیست. فقط Windows و Android هدف هستند.
 
 ## License
-
 See [LICENSE](LICENSE).
