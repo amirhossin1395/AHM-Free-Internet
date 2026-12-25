@@ -16,3 +16,7 @@ button:hover{filter:brightness(1.12)}.secondary{background:#142b43;color:var(--t
 .stop{margin:0;padding:8px 12px;background:#57232b;color:#ffe5e8}.message{min-height:22px;color:#7dd3fc;line-height:1.6}
 .empty{color:var(--muted);padding:10px 0}footer{text-align:center;color:#71869b;font-size:11px;margin-top:26px}
 @media(max-width:520px){.shell{margin:22px auto}.panel{padding:17px}.brand{width:52px;height:52px}.top{gap:12px}}
+
+.help-step{padding:12px 0;border-top:1px solid var(--line);line-height:1.9}
+.help-step p{margin:5px 0 0;color:var(--muted);font-size:14px}
+.help-warning{margin:14px 0 0;padding:12px;border-radius:10px;background:#211b10;color:#e8d8b7;line-height:1.9;font-size:13px}
