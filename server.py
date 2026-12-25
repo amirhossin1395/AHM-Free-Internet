@@ -66,7 +66,7 @@ def list_gateways():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AHM-Free-Internet/0.1"
+    server_version = "AHM-Free-Internet/0.1.1"
 
     def log_message(self, fmt, *args):
         print("[AHM]", fmt % args)
