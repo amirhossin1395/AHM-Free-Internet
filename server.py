@@ -57,12 +57,47 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print("[AHM]", fmt % args)
 
+    def send_security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+
+    def guard_local_request(self):
+        # The prototype is deliberately loopback-only. Reject hostile Host
+        # headers (including DNS-rebinding attempts) and cross-origin writes.
+        from urllib.parse import urlsplit
+        try:
+            host = urlsplit("//" + self.headers.get("Host", "")).hostname
+            port = urlsplit("//" + self.headers.get("Host", "")).port
+        except ValueError:
+            host, port = None, None
+        allowed_hosts = {"127.0.0.1", "localhost"}
+        if host not in allowed_hosts or port != self.server.server_port:
+            self.send_json(403, {"error": "Only local connections are allowed"})
+            return False
+        origin = self.headers.get("Origin")
+        if origin:
+            try:
+                parsed = urlsplit(origin)
+                origin_port = parsed.port or (80 if parsed.scheme == "http" else 443)
+            except ValueError:
+                parsed, origin_port = None, None
+            if (parsed is None or parsed.scheme != "http" or
+                    parsed.hostname not in allowed_hosts or
+                    origin_port != self.server.server_port):
+                self.send_json(403, {"error": "Cross-origin requests are not allowed"})
+                return False
+        return True
+
     def send_json(self, status, payload):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        self.send_security_headers()
         self.end_headers()
         self.wfile.write(raw)
 
@@ -79,6 +114,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Request body must be valid JSON")
 
     def do_GET(self):
+        if not self.guard_local_request():
+            return
         path = urlparse(self.path).path
         if path == "/api/health":
             return self.send_json(200, {
@@ -97,16 +134,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_security_headers()
             self.end_headers()
             return self.wfile.write(data)
         return self.send_json(404, {"error": "Not found"})
 
     def do_POST(self):
+        if not self.guard_local_request():
+            return
         path = urlparse(self.path).path
         try:
             body = self.read_json()
         except ValueError as exc:
             return self.send_json(400, {"error": str(exc)})
+        if not isinstance(body, dict):
+            return self.send_json(400, {"error": "JSON body must be an object"})
         if path == "/api/gateways":
             name = str(body.get("name", "")).strip()
             consent = body.get("consent") is True
@@ -149,6 +192,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "Not found"})
 
     def do_DELETE(self):
+        if not self.guard_local_request():
+            return
         path = urlparse(self.path).path
         if not path.startswith("/api/gateways/"):
             return self.send_json(404, {"error": "Not found"})
