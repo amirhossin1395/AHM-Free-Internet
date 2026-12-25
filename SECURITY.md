@@ -2,9 +2,9 @@
 
 ## Current security status
 
-AHM Free Internet 0.1.1 is an early local prototype, not a production network service. It must not be exposed to the public Internet or used as an open proxy. It does not forward user traffic.
+AHM Free Internet 0.2.0 is an early local control-plane prototype, not a production network service. It must not be exposed to the public Internet or used as an open proxy. It does not forward user traffic.
 
-The local HTTP interface binds only to 127.0.0.1. Host and Origin checks plus browser security headers reduce common local-web attack risks, but they are not a substitute for a security audit.
+The local HTTP interface binds only to 127.0.0.1. Host and Origin checks plus browser security headers reduce common local-web attack risks, but they are not a substitute for a security audit. Gateway online status only reflects a recent local browser heartbeat.
 
 ## Reporting a vulnerability
 
