@@ -32,7 +32,14 @@ def connect_db():
     db.execute("""CREATE TABLE IF NOT EXISTS gateways (
         id TEXT PRIMARY KEY, name TEXT NOT NULL, max_mbps INTEGER NOT NULL,
         consent INTEGER NOT NULL, active INTEGER NOT NULL,
-        created_at INTEGER NOT NULL, last_seen INTEGER NOT NULL)""")
+        created_at INTEGER NOT NULL, last_seen INTEGER NOT NULL,
+        device_type TEXT NOT NULL DEFAULT 'unknown',
+        connection_type TEXT NOT NULL DEFAULT 'unknown')""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(gateways)")}
+    if "device_type" not in columns:
+        db.execute("ALTER TABLE gateways ADD COLUMN device_type TEXT NOT NULL DEFAULT 'unknown'")
+    if "connection_type" not in columns:
+        db.execute("ALTER TABLE gateways ADD COLUMN connection_type TEXT NOT NULL DEFAULT 'unknown'")
     db.commit()
     return db
 
@@ -40,7 +47,7 @@ def connect_db():
 def list_gateways():
     with connect_db() as db:
         return [dict(row) for row in db.execute(
-            "SELECT id,name,max_mbps,consent,active,created_at,last_seen "
+            "SELECT id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type "
             "FROM gateways ORDER BY created_at DESC").fetchall()]
 
 
@@ -113,12 +120,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"error": "Explicit owner consent is required"})
             if not 1 <= max_mbps <= 1000:
                 return self.send_json(400, {"error": "Bandwidth limit must be between 1 and 1000 Mbps"})
+            device_type = str(body.get("device_type", "unknown")).lower()
+            connection_type = str(body.get("connection_type", "unknown")).lower()
+            if device_type not in {"windows", "linux", "openwrt", "android", "unknown"}:
+                return self.send_json(400, {"error": "Unsupported device type"})
+            if connection_type not in {"wifi", "ethernet", "mobile", "unknown"}:
+                return self.send_json(400, {"error": "Unsupported connection type"})
             now, gateway_id = int(time.time()), secrets.token_urlsafe(12)
             with connect_db() as db:
-                db.execute("INSERT INTO gateways VALUES (?, ?, ?, 1, 1, ?, ?)",
-                           (gateway_id, name, max_mbps, now, now))
+                db.execute("""INSERT INTO gateways
+                    (id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type)
+                    VALUES (?, ?, ?, 1, 1, ?, ?, ?, ?)""",
+                    (gateway_id, name, max_mbps, now, now, device_type, connection_type))
             return self.send_json(201, {
                 "gateway": {"id": gateway_id, "name": name, "max_mbps": max_mbps,
+                            "device_type": device_type, "connection_type": connection_type,
                             "consent": True, "active": True, "created_at": now, "last_seen": now},
                 "notice": "Registered locally only. No Internet traffic is shared by this prototype."})
         if path.startswith("/api/gateways/") and path.endswith("/heartbeat"):
