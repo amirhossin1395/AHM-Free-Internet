@@ -1,36 +1,97 @@
 package com.ahm.freeinternet
 
 import android.app.Activity
-import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
-import android.view.Gravity
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
+    private val bg = Color.rgb(6, 11, 20)
+    private val panel = Color.rgb(13, 23, 38)
+    private val blue = Color.rgb(22, 165, 250)
+    private val white = Color.rgb(234, 244, 255)
+    private val muted = Color.rgb(145, 167, 189)
+
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, 8, 0, 8)
+        }
+
+    private fun open(url: String) {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
-            setBackgroundColor(Color.rgb(7, 17, 31))
+            setPadding(22, 28, 22, 28)
+            setBackgroundColor(bg)
         }
-        val title = TextView(this).apply {
-            text = "AHM FREE INTERNET"
-            textSize = 25f
-            setTextColor(Color.rgb(98, 220, 255))
-            gravity = Gravity.CENTER
+        val scroll = ScrollView(this).apply {
+            addView(content)
+            setBackgroundColor(bg)
         }
-        val status = TextView(this).apply {
-            text = "Android prototype 0.1.0\n\nThis app is not yet a mesh node and does not provide Internet sharing.\n\nTraffic forwarding is not available in this build."
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, 24, 0, 0)
+
+        content.addView(text("AHM", 16f, blue, true))
+        content.addView(text("AHM FREE INTERNET", 27f, white, true))
+        content.addView(text("شبکه داوطلبانه اشتراک اینترنت", 16f, muted))
+        content.addView(card(
+            "وضعیت نسخه 0.1.1",
+            "این برنامه همراه آزمایشی پروژه است. در این نسخه هنوز اتصال به Gateway، تونل امن یا دریافت اینترنت پیاده‌سازی نشده است."
+        ))
+        content.addView(card(
+            "چطور کار می‌کند؟",
+            "صاحب اتصال می‌تواند در نسخه ویندوز، مشخصات Gateway خود را با رضایت ثبت کند. ثبت مشخصات به معنی انتقال اینترنت نیست. برای دریافت اینترنت باید Gateway واقعی، اتصال مجاز و تونل رمزنگاری‌شده آماده و آزمایش شوند."
+        ))
+        content.addView(card(
+            "ایمنی و حریم خصوصی",
+            "هیچ اتصال یا اینترنتی را بدون اجازه مالک به اشتراک نگذارید. این نسخه را به عنوان VPN یا پراکسی استفاده نکنید و اطلاعات ورود Wi-Fi یا اپراتور را در برنامه وارد نکنید."
+        ))
+
+        val repoButton = Button(this).apply {
+            text = "مشاهده سورس و راهنما در GitHub"
+            setOnClickListener { open("https://github.com/amirhossin1395/AHM-Free-Internet") }
         }
-        root.addView(title)
-        root.addView(status)
-        setContentView(root)
+        content.addView(repoButton, matchWrap())
+        val releaseButton = Button(this).apply {
+            text = "بررسی نسخه‌های منتشرشده"
+            setOnClickListener { open("https://github.com/amirhossin1395/AHM-Free-Internet/releases") }
+        }
+        content.addView(releaseButton, matchWrap())
+        content.addView(text("Copyright © 2026 AHM — C-2026", 12f, muted))
+        setContentView(scroll)
     }
+
+    private fun card(title: String, body: String): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 12, 16, 12)
+            setBackgroundColor(panel)
+            val heading = text(title, 17f, blue, true)
+            val detail = text(body, 14f, white)
+            detail.setLineSpacing(3f, 1.0f)
+            addView(heading)
+            addView(detail)
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 14, 0, 0)
+            layoutParams = params
+        }
+
+    private fun matchWrap() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { setMargins(0, 12, 0, 0) }
 }
