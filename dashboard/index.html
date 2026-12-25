@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><title>AHM Free Internet</title>
+<link rel="stylesheet" href="/dashboard/style.css">
+</head>
+<body><main class="shell">
+<header class="top"><div class="brand">AHM</div><div><p class="eyebrow">C-2026 · COMMUNITY NETWORK</p>
+<h1>AHM Free Internet</h1><p class="subtitle">اشتراک‌گذاری داوطلبانه اینترنت برای عموم</p></div><span class="version">0.1.0</span></header>
+<section class="notice"><strong>نسخه آزمایشی مدیریت Gateway</strong>
+<p>این نسخه رضایت و مشخصات Gateway را ثبت می‌کند؛ هنوز ترافیک اینترنت را عبور نمی‌دهد و اینترنت رایگان ایجاد نمی‌کند.</p></section>
+<section class="panel"><h2>مشارکت در اشتراک اینترنت عمومی</h2>
+<p class="muted">فقط اگر مالک اتصال هستید یا اجازه صریح دارید، ادامه دهید.</p>
+<form id="gateway-form">
+<label for="gateway-name">نام نمایشی گره</label><input id="gateway-name" maxlength="48" placeholder="مثلاً AHM-Home-01" required>
+<label for="bandwidth">حداکثر پهنای باند پیشنهادی (Mbps)</label><input id="bandwidth" type="number" min="1" max="1000" value="5" required>
+<label class="consent"><input id="consent" type="checkbox" required>
+من مالک اتصال هستم یا اجازه معتبر دارم و با اشتراک‌گذاری عمومی آن موافقم.</label>
+<button type="submit">ثبت Gateway داوطلبانه</button></form><p id="message" class="message" role="status"></p></section>
+<section class="panel"><div class="section-heading"><h2>Gatewayهای ثبت‌شده</h2><button id="refresh" class="secondary" type="button">بروزرسانی</button></div>
+<div id="gateway-list"><p class="muted">در حال دریافت اطلاعات...</p></div></section>
+<footer>توسعه: AHM · Copyright © 2026 AHM — C-2026</footer>
+</main><script src="/dashboard/app.js" defer></script></body></html>
