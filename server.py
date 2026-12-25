@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import sys
 import time
+from contextlib import contextmanager
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,9 +46,20 @@ def connect_db():
     db.commit()
     return db
 
+ 
+@contextmanager
+def database():
+    """Commit transactions and always close SQLite handles (including on Windows)."""
+    db = connect_db()
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
 
 def list_gateways():
-    with connect_db() as db:
+    with database() as db:
         return [dict(row) for row in db.execute(
             "SELECT id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type "
             "FROM gateways ORDER BY created_at DESC").fetchall()]
@@ -172,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
             if connection_type not in {"wifi", "ethernet", "mobile", "unknown"}:
                 return self.send_json(400, {"error": "Unsupported connection type"})
             now, gateway_id = int(time.time()), secrets.token_urlsafe(12)
-            with connect_db() as db:
+            with database() as db:
                 db.execute("""INSERT INTO gateways
                     (id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type)
                     VALUES (?, ?, ?, 1, 1, ?, ?, ?, ?)""",
@@ -185,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/gateways/") and path.endswith("/heartbeat"):
             gateway_id = path.split("/")[3]
             now = int(time.time())
-            with connect_db() as db:
+            with database() as db:
                 cur = db.execute("UPDATE gateways SET last_seen=? WHERE id=? AND active=1",
                                  (now, gateway_id))
             if cur.rowcount == 0:
@@ -200,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         if not path.startswith("/api/gateways/"):
             return self.send_json(404, {"error": "Not found"})
         gateway_id = path.rsplit("/", 1)[-1]
-        with connect_db() as db:
+        with database() as db:
             cur = db.execute("UPDATE gateways SET active=0 WHERE id=? AND active=1", (gateway_id,))
         if cur.rowcount == 0:
             return self.send_json(404, {"error": "Active gateway not found"})
