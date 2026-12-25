@@ -50,10 +50,13 @@ class ApiTests(unittest.TestCase):
 
     def test_register_and_list_gateway(self):
         status, data = self.request("/api/gateways", "POST", {
-            "name": "Community node", "max_mbps": 8, "consent": True})
+            "name": "Community node", "max_mbps": 8, "consent": True,
+            "device_type": "windows", "connection_type": "ethernet"})
         self.assertEqual(status, 201)
         gateway_id = data["gateway"]["id"]
         self.assertIn("No Internet traffic", data["notice"])
+        self.assertEqual(data["gateway"]["device_type"], "windows")
+        self.assertEqual(data["gateway"]["connection_type"], "ethernet")
         status, listing = self.request("/api/gateways")
         self.assertEqual(status, 200)
         self.assertEqual(listing["gateways"][0]["id"], gateway_id)
@@ -73,3 +76,4 @@ class ApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
