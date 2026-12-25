@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""AHM Free Internet: local voluntary gateway registry (MVP 0.1).
-Control-plane prototype only: it does not proxy or forward Internet traffic.
+"""AHM Free Internet: local volunteer gateway registry and readiness dashboard.
+
+This release provides a safe local control plane. It does NOT create a VPN,
+route packets, bypass an ISP, or provide Internet access without an authorized
+upstream connection and a separately configured secure tunnel.
 """
 import json
+import platform
 import re
 import secrets
+import shutil
 import sqlite3
 import sys
 import time
@@ -13,12 +18,10 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 SOURCE_ROOT = Path(__file__).resolve().parent
 if getattr(sys, "frozen", False):
-    # Keep writable user data beside the EXE; load bundled dashboard assets
-    # from PyInstaller's temporary extraction directory.
     DATA_ROOT = Path(sys.executable).resolve().parent
     ASSET_ROOT = Path(getattr(sys, "_MEIPASS", SOURCE_ROOT))
 else:
@@ -27,6 +30,8 @@ else:
 DB_PATH = DATA_ROOT / "ahm_gateways.sqlite3"
 HOST, PORT = "127.0.0.1", 8765
 MAX_BODY = 16384
+VERSION = "0.2.0"
+HEARTBEAT_TTL = 120
 
 
 def connect_db():
@@ -46,7 +51,7 @@ def connect_db():
     db.commit()
     return db
 
- 
+
 @contextmanager
 def database():
     """Commit transactions and always close SQLite handles (including on Windows)."""
@@ -59,14 +64,47 @@ def database():
 
 
 def list_gateways():
+    now = int(time.time())
     with database() as db:
-        return [dict(row) for row in db.execute(
+        rows = [dict(row) for row in db.execute(
             "SELECT id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type "
             "FROM gateways ORDER BY created_at DESC").fetchall()]
+    for row in rows:
+        row["online"] = bool(row["active"] and now - row["last_seen"] <= HEARTBEAT_TTL)
+        row["status"] = "online" if row["online"] else ("offline" if row["active"] else "stopped")
+    return rows
+
+
+def diagnostics():
+    wg = shutil.which("wg")
+    wg_quick = shutil.which("wg-quick")
+    return {
+        "version": VERSION,
+        "platform": platform.system(),
+        "python": platform.python_version(),
+        "wireguard_tools": bool(wg),
+        "wireguard_quick": bool(wg_quick),
+        "wireguard_path": wg,
+        "wireguard_quick_path": wg_quick,
+        "control_plane": "local-only",
+        "gateway_registry": True,
+        "heartbeat_monitoring": True,
+        "secure_tunnel_configured": False,
+        "traffic_forwarding": False,
+        "public_coordinator_configured": False,
+        "internet_access_available": False,
+        "next_requirements": [
+            "An authorized upstream Internet connection",
+            "A public, authenticated coordination endpoint with TLS",
+            "A WireGuard gateway configured by its owner",
+            "Firewall forwarding and explicit client access policy",
+            "End-to-end tests on real devices"
+        ]
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AHM-Free-Internet/0.1.1"
+    server_version = "AHM-Free-Internet/0.2.0"
 
     def log_message(self, fmt, *args):
         print("[AHM]", fmt % args)
@@ -79,12 +117,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 
     def guard_local_request(self):
-        # The prototype is deliberately loopback-only. Reject hostile Host
-        # headers (including DNS-rebinding attempts) and cross-origin writes.
-        from urllib.parse import urlsplit
+        # Loopback-only by design; never expose this unauthenticated prototype.
         try:
-            host = urlsplit("//" + self.headers.get("Host", "")).hostname
-            port = urlsplit("//" + self.headers.get("Host", "")).port
+            parsed_host = urlsplit("//" + self.headers.get("Host", ""))
+            host, port = parsed_host.hostname, parsed_host.port
         except ValueError:
             host, port = None, None
         allowed_hosts = {"127.0.0.1", "localhost"}
@@ -133,10 +169,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/health":
             return self.send_json(200, {
-                "ok": True, "project": "AHM Free Internet", "version": "0.1.1",
-                "mode": "local-gateway-registry", "traffic_forwarding": False})
+                "ok": True, "project": "AHM Free Internet", "version": VERSION,
+                "mode": "local-control-plane", "traffic_forwarding": False})
+        if path == "/api/status":
+            return self.send_json(200, diagnostics())
         if path == "/api/gateways":
-            return self.send_json(200, {"gateways": list_gateways()})
+            return self.send_json(200, {"gateways": list_gateways(), "heartbeat_ttl_seconds": HEARTBEAT_TTL})
         assets = {
             "/": ("dashboard/index.html", "text/html; charset=utf-8"),
             "/index.html": ("dashboard/index.html", "text/html; charset=utf-8"),
@@ -183,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"error": "Unsupported device type"})
             if connection_type not in {"wifi", "ethernet", "mobile", "unknown"}:
                 return self.send_json(400, {"error": "Unsupported connection type"})
-            now, gateway_id = int(time.time()), secrets.token_urlsafe(12)
+            now, gateway_id = int(time.time()), secrets.token_urlsafe(24)
             with database() as db:
                 db.execute("""INSERT INTO gateways
                     (id,name,max_mbps,consent,active,created_at,last_seen,device_type,connection_type)
@@ -192,8 +230,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(201, {
                 "gateway": {"id": gateway_id, "name": name, "max_mbps": max_mbps,
                             "device_type": device_type, "connection_type": connection_type,
-                            "consent": True, "active": True, "created_at": now, "last_seen": now},
-                "notice": "Registered locally only. No Internet traffic is shared by this prototype."})
+                            "consent": True, "active": True, "online": True, "status": "online",
+                            "created_at": now, "last_seen": now},
+                "notice": "Registered on this computer only. No Internet traffic is shared."})
         if path.startswith("/api/gateways/") and path.endswith("/heartbeat"):
             gateway_id = path.split("/")[3]
             now = int(time.time())
@@ -216,14 +255,14 @@ class Handler(BaseHTTPRequestHandler):
             cur = db.execute("UPDATE gateways SET active=0 WHERE id=? AND active=1", (gateway_id,))
         if cur.rowcount == 0:
             return self.send_json(404, {"error": "Active gateway not found"})
-        return self.send_json(200, {"ok": True, "message": "Sharing registration stopped"})
+        return self.send_json(200, {"ok": True, "message": "Gateway registration stopped"})
 
 
 if __name__ == "__main__":
     connect_db().close()
-    print("AHM Free Internet 0.1.1 — local gateway registry")
+    print("AHM Free Internet", VERSION, "— local control plane")
     print("Dashboard: http://127.0.0.1:8765")
-    print("Localhost only. This prototype does NOT forward Internet traffic.")
+    print("Loopback only. No VPN tunnel or Internet forwarding is active.")
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     worker = threading.Thread(target=httpd.serve_forever, daemon=True)
     worker.start()
