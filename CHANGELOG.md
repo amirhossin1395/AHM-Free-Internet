@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — Gateway health and network readiness
+- Added a local network status API with platform and WireGuard CLI detection.
+- Added gateway heartbeat updates and online/offline/stopped status.
+- Added browser heartbeat for the gateway enrolled in the current browser.
+- Added a readiness panel to the Persian dashboard.
+- Expanded API tests for heartbeat, status reporting, and validation.
+- Updated Android companion metadata and guide to 0.2.0.
+- Reworked README to document implemented features and outstanding network requirements.
+- Kept the server loopback-only; no public relay or unauthenticated traffic forwarding was introduced.
+
 ## 0.1.1 — Local prototype hardening
 - Added local Host and Origin checks to reduce cross-origin and DNS-rebinding risks.
 - Added browser security headers and no-store responses.
