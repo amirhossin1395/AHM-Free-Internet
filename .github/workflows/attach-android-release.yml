@@ -3,14 +3,14 @@ name: Attach Android APK to v0.2.0 Release
 on:
   push:
     branches: [main]
+    paths:
+      - ".github/workflows/attach-android-release.yml"
 
 permissions:
   contents: write
 
 jobs:
   build-and-attach:
-    # One-time run for this exact commit; avoids re-uploading to the old release on later pushes.
-    if: github.event.head_commit.message == 'ci: attach Android APK to v0.2.0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
